@@ -66,17 +66,19 @@ impl SecureChannelV1 {
 
     /// Generates an ephemeral ECDH key pair and computes the shared secret
     /// with the card's static public key.
-    pub fn generate_secret(&mut self, card_pub_key: &[u8]) {
+    ///
+    /// Returns an error if `card_pub_key` is not a valid secp256k1 public key.
+    pub fn generate_secret(&mut self, card_pub_key: &[u8]) -> Result<(), Error> {
         use k256::elliptic_curve::Generate;
 
         // Decode the card's public key
         let card_public = k256::PublicKey::from_sec1_bytes(card_pub_key)
-            .expect("Invalid card public key");
+            .map_err(|_| Error::Protocol("Invalid card public key".to_string()))?;
 
         // Generate ephemeral key pair
         let mut rng = getrandom_04::SysRng;
         let sk = EphemeralSecret::try_generate_from_rng(&mut rng)
-            .expect("Failed to generate ephemeral secret");
+            .map_err(|_| Error::Crypto("Failed to generate ephemeral secret".to_string()))?;
         let client_public = sk.public_key();
 
         // Store uncompressed public key (65 bytes: 0x04 || x || y)
@@ -89,6 +91,7 @@ impl SecureChannelV1 {
         let mut secret = [0u8; SC_SECRET_LENGTH];
         secret.copy_from_slice(shared.raw_secret_bytes());
         self.secret = Some(secret);
+        Ok(())
     }
 
     /// Returns the client's public key.

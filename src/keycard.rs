@@ -165,7 +165,7 @@ impl KeycardCommandSet {
                 } else {
                     let mut sc_v1 = SecureChannelV1::new();
                     if let Some(pub_key) = self.info.as_ref().unwrap().secure_channel_pub_key() {
-                        sc_v1.generate_secret(pub_key);
+                        sc_v1.generate_secret(pub_key)?;
                     }
                     self.secure_channel = Box::new(sc_v1);
                 }
