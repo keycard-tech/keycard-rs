@@ -98,8 +98,8 @@ impl RecoverableSignature {
             Error::Tlv(format!("Failed to read S component: {}", e))
         })?;
 
-        let r = to_uint(&r_raw);
-        let s = to_uint(&s_raw);
+        let r = left_pad(&to_uint(&r_raw));
+        let s = left_pad(&to_uint(&s_raw));
 
         // Calculate rec_id by brute force (try 0..=3)
         let mut rec_id: i32 = -1;
@@ -211,6 +211,13 @@ pub fn to_uint(signed_int: &[u8]) -> Vec<u8> {
     } else {
         signed_int.to_vec()
     }
+}
+
+/// Left-pads to 32 bytes: a short r or s comes without leading zeros or loses one in `to_uint`.
+fn left_pad(uint: &[u8]) -> Vec<u8> {
+    let mut padded = vec![0u8; 32usize.saturating_sub(uint.len())];
+    padded.extend_from_slice(uint);
+    padded
 }
 
 /// BIP340 Schnorr signature (64 bytes: r || s).
