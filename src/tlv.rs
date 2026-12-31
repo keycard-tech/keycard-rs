@@ -170,7 +170,7 @@ impl<'a> BerTlvReader<'a> {
             )));
         }
         let len = self.read_length()?;
-        if self.pos + len > self.buffer.len() {
+        if len > self.buffer.len() - self.pos {
             return Err(Error::Tlv(format!(
                 "Not enough data for value: need {} bytes, have {}",
                 len,
@@ -241,7 +241,7 @@ impl<'a> BerTlvReader<'a> {
 
     /// Advances the read position by `count` bytes.
     pub fn advance(&mut self, count: usize) {
-        self.pos = std::cmp::min(self.pos + count, self.buffer.len());
+        self.pos = std::cmp::min(self.pos.saturating_add(count), self.buffer.len());
     }
 }
 
