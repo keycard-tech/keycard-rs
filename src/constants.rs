@@ -274,7 +274,7 @@ pub mod app_status {
 /// Maximum NDEF chunk size for storage (220 bytes)
 pub const NDEF_MAX_CHUNK_SIZE: usize = 220;
 
-/// Maximum number of pairing slots on the card
+/// Number of pairing slots of applets up to 3.1.0 (100 in 3.1.1 and 3.1.2, 10 in 3.2)
 pub const PAIRING_MAX_CLIENT_COUNT: usize = 5;
 
 /// Default Status CA public key (compressed secp256k1, 33 bytes).

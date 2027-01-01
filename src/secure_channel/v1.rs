@@ -13,7 +13,7 @@ use zeroize::Zeroize;
 
 use crate::apdu::{ApduCommand, ApduResponse};
 use crate::channel::CardChannel;
-use crate::constants::{ins, PAIRING_MAX_CLIENT_COUNT};
+use crate::constants::ins;
 use crate::error::Error;
 use crate::secure_channel::{SecureChannel, SecureChannelVersion, Pairing};
 
@@ -231,10 +231,15 @@ impl SecureChannel for SecureChannelV1 {
             .map(|p| p.pairing_index())
             .unwrap_or(0xFF);
 
-        for i in 0..PAIRING_MAX_CLIENT_COUNT {
-            if (i as u8) != current_index {
-                let cmd = self.protected_command(0x80, ins::UNPAIR, i as u8, 0, &[])?;
-                self.transmit(channel, &cmd)?.check_ok()?;
+        // The card does not report its number of slots, and reads the slot index as a signed byte.
+        for i in 0..=i8::MAX as u8 {
+            if i != current_index {
+                let cmd = self.protected_command(0x80, ins::UNPAIR, i, 0, &[])?;
+                let resp = self.transmit(channel, &cmd)?;
+                if resp.sw() == ApduResponse::SW_INCORRECT_P1P2 {
+                    break;
+                }
+                resp.check_ok()?;
             }
         }
         Ok(())
