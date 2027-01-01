@@ -222,7 +222,7 @@ impl SecureChannel for SecureChannelV1 {
     fn auto_unpair(&mut self, channel: &mut dyn CardChannel) -> Result<(), Error> {
         let pairing = self.pairing.as_ref()
             .ok_or_else(|| Error::Protocol("No pairing data available".to_string()))?;
-        self.unpair(channel, pairing.pairing_index())?;
+        self.unpair(channel, pairing.pairing_index())?.check_ok()?;
         Ok(())
     }
 
