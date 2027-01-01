@@ -101,6 +101,8 @@ impl ApduResponse {
     pub const SW_CONDITIONS_OF_USE_NOT_SATISFIED: u16 = 0x6985;
     /// SW_WRONG_PIN_MASK
     pub const SW_WRONG_PIN_MASK: u16 = 0x63C0;
+    /// SW_INCORRECT_P1P2
+    pub const SW_INCORRECT_P1P2: u16 = 0x6A86;
 
     /// Parse raw response bytes into an ApduResponse.
     /// Requires at least 2 bytes for the status word.
