@@ -828,16 +828,21 @@ impl KeycardCommandSet {
 
     /// Sends a SET NDEF APDU.
     ///
-    /// For app version > 2.x, data is chunked and stored via STORE_DATA.
+    /// For app version >= 3.2, data is chunked and stored via STORE_DATA.
+    /// For app versions 3.0 and 3.1, data is stored via a single STORE_DATA.
     /// For app version <= 2.x, data is sent directly via SET_NDEF.
+    ///
+    /// # Errors
+    /// Returns [`Error::InvalidArgument`] if the app version is 3.0 or 3.1 and the
+    /// data with its 2-byte length prefix exceeds `NDEF_MAX_UNCHUNKED_SIZE`.
     pub fn set_ndef(&mut self, ndef: &[u8]) -> Result<ApduResponse, Error> {
-        let app_major = self
+        let app_version = self
             .info
             .as_ref()
-            .map(|i| i.app_version() >> 8)
+            .map(|i| i.app_version())
             .unwrap_or(0);
 
-        if app_major > 2 {
+        if app_version >= 0x0300 {
             // Ensure 2-byte length prefix
             let mut data = ndef.to_vec();
             if data.len() < 2 || (data.len() - 2) != ((data[0] as usize) << 8 | data[1] as usize) {
@@ -846,6 +851,18 @@ impl KeycardCommandSet {
                 prefixed.push((ndef.len() & 0xFF) as u8);
                 prefixed.extend_from_slice(ndef);
                 data = prefixed;
+            }
+
+            if app_version < 0x0302 {
+                // These applets ignore the offset: each STORE DATA replaces the whole file
+                if data.len() > constants::NDEF_MAX_UNCHUNKED_SIZE {
+                    return Err(Error::InvalidArgument(format!(
+                        "NDEF data too large for this applet: {} bytes with the length prefix (max {})",
+                        data.len(),
+                        constants::NDEF_MAX_UNCHUNKED_SIZE
+                    )));
+                }
+                return self.store_data(&data, store_data_p1::NDEF);
             }
 
             let mut to_send = data.len();
