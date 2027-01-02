@@ -271,6 +271,9 @@ pub mod app_status {
 // Other constants
 // ============================================================================
 
+/// Maximum NDEF data size on applets 3.0 and 3.1, length prefix included (223 bytes)
+pub const NDEF_MAX_UNCHUNKED_SIZE: usize = 223;
+
 /// Maximum NDEF chunk size for storage (220 bytes)
 pub const NDEF_MAX_CHUNK_SIZE: usize = 220;
 
