@@ -39,6 +39,8 @@ const OKM_SIZE: usize = 32;
 const AES_KEY_SIZE: usize = 16;
 /// CCM nonce size in bytes.
 const CCM_NONCE_SIZE: usize = 13;
+/// The data of a short APDU, less the inner APDU header (5) and the CCM tag (8).
+const MAX_PAYLOAD_SIZE: usize = 255 - 5 - 8;
 
 /// Secure Channel V2 session.
 pub struct SecureChannelV2 {
@@ -252,9 +254,11 @@ impl SecureChannel for SecureChannelV2 {
             return Ok(ApduCommand::new(cla, ins, p1, p2, data.to_vec()));
         }
 
-        if data.len() > u8::MAX as usize {
+        if data.len() > MAX_PAYLOAD_SIZE {
             return Err(Error::InvalidArgument(format!(
-                "Protected command payload too large: {} bytes", data.len()
+                "Protected command payload too large: {} bytes (max {})",
+                data.len(),
+                MAX_PAYLOAD_SIZE
             )));
         }
 
