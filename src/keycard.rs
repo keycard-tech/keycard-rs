@@ -195,6 +195,11 @@ impl KeycardCommandSet {
     }
 
     /// Automatically pairs using a password with explicit mode.
+    ///
+    /// # Errors
+    /// Returns [`Error::Protocol`] for `pair_p2::EPHEMERAL` unless the last SELECT
+    /// reported app version >= 3.2 (after INIT, select the card again first), and
+    /// for every mode with app version >= 4.0, which has no pairing.
     pub fn auto_pair_with_mode(
         &mut self,
         pairing_password: &str,
@@ -222,11 +227,25 @@ impl KeycardCommandSet {
     }
 
     /// Automatically pairs using a raw binary shared secret with explicit mode.
+    ///
+    /// # Errors
+    /// Returns [`Error::Protocol`] for `pair_p2::EPHEMERAL` unless the last SELECT
+    /// reported app version >= 3.2 (after INIT, select the card again first), and
+    /// for every mode with app version >= 4.0, which has no pairing.
     pub fn auto_pair_with_secret_and_mode(
         &mut self,
         shared_secret: &[u8],
         mode: u8,
     ) -> Result<(), Error> {
+        // Applets before 3.2 ignore the mode: the pairing would take a slot until it is unpaired
+        if mode == pair_p2::EPHEMERAL
+            && self.info.as_ref().is_some_and(|i| i.app_version() < 0x0302)
+        {
+            return Err(Error::Protocol(
+                "Ephemeral pairing needs applet 3.2 or later (after INIT, select the card again first)".to_string(),
+            ));
+        }
+
         self.secure_channel
             .auto_pair(&mut *self.channel, mode, shared_secret)
     }

@@ -211,7 +211,8 @@ pub mod pair_p1 {
 pub mod pair_p2 {
     /// Any pairing mode
     pub const ANY: u8 = 0x00;
-    /// Ephemeral pairing (not persisted on card)
+    /// Ephemeral pairing (not persisted on card). Applets before 3.2 ignore
+    /// the mode and persist the pairing.
     pub const EPHEMERAL: u8 = 0x01;
     /// Persistent pairing (persisted on card)
     pub const PERSISTENT: u8 = 0x02;
