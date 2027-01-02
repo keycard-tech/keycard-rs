@@ -826,7 +826,7 @@ impl KeycardCommandSet {
         self.send_protected(ins::STORE_DATA, data_type, (offset / 4) as u8, data)
     }
 
-    /// Sends a SET NDEF APDU.
+    /// Sends a SET NDEF APDU, with the 2-byte length in front when `ndef` has none.
     ///
     /// For app version > 2.x, data is chunked and stored via STORE_DATA.
     /// For app version <= 2.x, data is sent directly via SET_NDEF.
@@ -839,14 +839,7 @@ impl KeycardCommandSet {
 
         if app_major > 2 {
             // Ensure 2-byte length prefix
-            let mut data = ndef.to_vec();
-            if data.len() < 2 || (data.len() - 2) != ((data[0] as usize) << 8 | data[1] as usize) {
-                let mut prefixed = Vec::with_capacity(2 + ndef.len());
-                prefixed.push((ndef.len() >> 8) as u8);
-                prefixed.push((ndef.len() & 0xFF) as u8);
-                prefixed.extend_from_slice(ndef);
-                data = prefixed;
-            }
+            let data = with_ndef_length(ndef);
 
             let mut to_send = data.len();
             let mut off: usize = 0;
@@ -872,7 +865,8 @@ impl KeycardCommandSet {
                 Error::Protocol("NDEF write completed with no responses".to_string())
             })
         } else {
-            self.send_protected(ins::SET_NDEF, 0, 0, ndef)
+            // Applets before 2.2 refuse a message without the prefix, and 2.2 loses its last two bytes
+            self.send_protected(ins::SET_NDEF, 0, 0, &with_ndef_length(ndef))
         }
     }
 
@@ -1003,6 +997,18 @@ impl KeycardCommandSet {
         );
         self.channel.send(&cmd)
     }
+}
+
+/// An NDEF file starts with the length of its message.
+fn with_ndef_length(ndef: &[u8]) -> Vec<u8> {
+    if ndef.len() >= 2 && (ndef.len() - 2) == ((ndef[0] as usize) << 8 | ndef[1] as usize) {
+        return ndef.to_vec();
+    }
+    let mut prefixed = Vec::with_capacity(2 + ndef.len());
+    prefixed.push((ndef.len() >> 8) as u8);
+    prefixed.push((ndef.len() & 0xFF) as u8);
+    prefixed.extend_from_slice(ndef);
+    prefixed
 }
 
 #[cfg(test)]
